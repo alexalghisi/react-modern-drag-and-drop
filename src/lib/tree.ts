@@ -79,15 +79,16 @@ export function wouldCreateCycle(
  */
 export function filterRedundantIds(nodes: FileNode[], ids: string[]): string[] {
   const selected = new Set(ids);
+  const parentById = new Map(nodes.map((node) => [node.id, node.parentId]));
 
   return ids.filter((id) => {
-    let parent = findNode(nodes, id)?.parentId ?? null;
+    let parent = parentById.get(id) ?? null;
     const seen = new Set<string>();
 
     while (parent !== null && !seen.has(parent)) {
       if (selected.has(parent)) return false;
       seen.add(parent);
-      parent = findNode(nodes, parent)?.parentId ?? null;
+      parent = parentById.get(parent) ?? null;
     }
 
     return true;
@@ -96,16 +97,24 @@ export function filterRedundantIds(nodes: FileNode[], ids: string[]): string[] {
 
 /** Every id in `ids` plus the full subtree underneath each of them. */
 export function collectSubtreeIds(nodes: FileNode[], ids: string[]): Set<string> {
+  const childrenByParent = new Map<string, string[]>();
+  for (const node of nodes) {
+    if (node.parentId === null) continue;
+    const siblings = childrenByParent.get(node.parentId);
+    if (siblings) siblings.push(node.id);
+    else childrenByParent.set(node.parentId, [node.id]);
+  }
+
   const result = new Set<string>(ids);
   const queue = [...ids];
 
   while (queue.length > 0) {
     const parentId = queue.pop();
     if (parentId === undefined) continue;
-    for (const node of nodes) {
-      if (node.parentId === parentId && !result.has(node.id)) {
-        result.add(node.id);
-        queue.push(node.id);
+    for (const childId of childrenByParent.get(parentId) ?? []) {
+      if (!result.has(childId)) {
+        result.add(childId);
+        queue.push(childId);
       }
     }
   }
