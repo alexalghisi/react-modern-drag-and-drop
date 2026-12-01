@@ -63,4 +63,21 @@ describe("nextOrder on sparse data", () => {
   it("is zero for a folder with no children", () => {
     expect(nextOrder(sparse, "one")).toBe(0);
   });
+
+  it("continues after negative orders instead of jumping to zero", () => {
+    const negative = [node({ id: "a", parentId: "p", order: -5 })];
+    expect(nextOrder(negative, "p")).toBe(-4);
+  });
+
+  it("handles folders too large to spread into Math.max", () => {
+    const huge: FileNode[] = Array.from({ length: 300_000 }, (_, i) => ({
+      id: `n${String(i)}`,
+      name: `n${String(i)}`,
+      type: "file",
+      parentId: "big",
+      order: i,
+      updatedAt: "Jan 1, 2024",
+    }));
+    expect(nextOrder(huge, "big")).toBe(300_000);
+  });
 });
