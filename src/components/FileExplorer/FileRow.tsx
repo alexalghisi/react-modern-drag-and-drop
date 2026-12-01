@@ -23,7 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { NodeIcon } from "./NodeIcon";
 import { cn } from "@/lib/utils";
-import { isMandatoryFile, subtreeHasMandatory } from "@/lib/tree";
+import { isMandatoryFile } from "@/lib/tree";
 import { useExplorerStore } from "@/store/explorerStore";
 import type { FileNode } from "@/types";
 
@@ -32,6 +32,8 @@ export interface FileRowProps {
   index: number;
   items: FileNode[];
   paneId: string;
+  /** Deleting this row would remove a required file (itself or a descendant). */
+  cannotDelete?: boolean;
   dragHandleProps?: HTMLAttributes<HTMLElement>;
   isDragging?: boolean;
   isDropTarget?: boolean;
@@ -43,12 +45,12 @@ export function FileRow({
   index,
   items,
   paneId,
+  cannotDelete = false,
   dragHandleProps,
   isDragging = false,
   isDropTarget = false,
   isReorderTarget = false,
 }: FileRowProps) {
-  const nodes = useExplorerStore((state) => state.nodes);
   const selectedIds = useExplorerStore((state) => state.selectedIds);
   const selectRow = useExplorerStore((state) => state.selectRow);
   const openFolder = useExplorerStore((state) => state.openFolder);
@@ -60,7 +62,6 @@ export function FileRow({
 
   const isSelected = selectedIds.has(node.id);
   const isRequired = isMandatoryFile(node);
-  const cannotDelete = subtreeHasMandatory(nodes, [node.id]);
   const multiCount = isSelected && selectedIds.size > 1 ? selectedIds.size : 0;
   const suffix = multiCount > 0 ? ` (${String(multiCount)})` : "";
 

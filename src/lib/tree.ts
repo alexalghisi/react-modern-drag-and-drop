@@ -199,21 +199,46 @@ export function isMandatoryFile(node: FileNode | undefined): node is FileNode {
   return node !== undefined && node.type === "file" && node.mandatory === true;
 }
 
-/** True when deleting `ids` would also remove a required file. */
-export function subtreeHasMandatory(nodes: FileNode[], ids: string[]): boolean {
-  const doomed = collectSubtreeIds(nodes, ids);
-  return nodes.some((node) => doomed.has(node.id) && isMandatoryFile(node));
+/**
+ * Ids of every required file plus every ancestor above it: exactly the nodes
+ * whose deletion would take a required file with it. Built in one O(n) pass
+ * so callers can answer "can this be deleted?" for many ids in O(1) each.
+ */
+export function collectMandatoryHolderIds(nodes: FileNode[]): Set<string> {
+  const parentById = new Map(nodes.map((node) => [node.id, node.parentId]));
+  const holders = new Set<string>();
+
+  for (const node of nodes) {
+    if (!isMandatoryFile(node)) continue;
+    let current: string | null = node.id;
+    // An id already present means its ancestors were added by an earlier walk
+    // (or it closes a malformed cycle), so the walk can stop there.
+    while (current !== null && !holders.has(current)) {
+      holders.add(current);
+      current = parentById.get(current) ?? null;
+    }
+  }
+
+  return holders;
 }
 
+/** True when deleting `ids` would also remove a required file. */
+export function subtreeHasMandatory(nodes: FileNode[], ids: string[]): boolean {
+  const holders = collectMandatoryHolderIds(nodes);
+  return ids.some((id) => holders.has(id));
+}
+
+/** Splits `ids` into those safe to delete and those guarding a required file. */
 export function partitionDeletable(
   nodes: FileNode[],
   ids: string[],
 ): { allowed: string[]; blocked: string[] } {
+  const holders = collectMandatoryHolderIds(nodes);
   const allowed: string[] = [];
   const blocked: string[] = [];
 
   for (const id of ids) {
-    if (subtreeHasMandatory(nodes, [id])) blocked.push(id);
+    if (holders.has(id)) blocked.push(id);
     else allowed.push(id);
   }
 

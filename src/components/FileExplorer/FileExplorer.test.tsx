@@ -110,4 +110,20 @@ describe("FileExplorer", () => {
 
     expect(screen.getByTestId("row-file-7")).toBeInTheDocument();
   });
+
+  it("disables Delete for a folder that contains a required file", async () => {
+    const user = userEvent.setup();
+    render(<FileExplorer />);
+
+    await user.click(screen.getByRole("button", { name: "Actions for Documents" }));
+    expect(await screen.findByRole("menuitem", { name: /Delete/ })).toHaveAttribute(
+      "data-disabled",
+    );
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Actions for Presentation_Q4.pptx" }));
+    expect(await screen.findByRole("menuitem", { name: /Delete/ })).not.toHaveAttribute(
+      "data-disabled",
+    );
+  });
 });
