@@ -73,7 +73,10 @@ and covered by the unit suite.
 4. **Required files are anchored.** A `mandatory` file may be reordered in place
    but never reparented and never deleted (`partitionMovable`,
    `partitionDeletable`, `subtreeHasMandatory`). Folders that merely _contain_
-   required files remain free to move.
+   required files remain free to move. Delete checks read from
+   `collectMandatoryHolderIds`, a single O(n) index of every required file and
+   its ancestors, so the UI computes it once per tree change rather than once
+   per row.
 5. **Traversal is cycle-safe.** Even against malformed data, upward walks
    (`getBreadcrumbs`, `isDescendantOf`, `filterRedundantIds`) are guarded by a
    visited set so a corrupt parent pointer can never hang the render.
