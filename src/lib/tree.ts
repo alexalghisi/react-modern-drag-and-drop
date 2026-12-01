@@ -190,9 +190,13 @@ export function renameNode(nodes: FileNode[], id: string, name: string): FileNod
 
 /** Next free `order` value inside `parentId`. */
 export function nextOrder(nodes: FileNode[], parentId: string | null): number {
-  const siblings = nodes.filter((node) => node.parentId === parentId);
-  if (siblings.length === 0) return 0;
-  return Math.max(...siblings.map((node) => node.order)) + 1;
+  // A single scan: spreading every sibling into Math.max overflows the call
+  // stack once a folder holds more than ~100k children.
+  let highest = Number.NEGATIVE_INFINITY;
+  for (const node of nodes) {
+    if (node.parentId === parentId && node.order > highest) highest = node.order;
+  }
+  return highest === Number.NEGATIVE_INFINITY ? 0 : highest + 1;
 }
 
 export function isMandatoryFile(node: FileNode | undefined): node is FileNode {
