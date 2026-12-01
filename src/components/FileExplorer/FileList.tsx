@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { Check, Square } from "lucide-react";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { SortableFileRow } from "./SortableFileRow";
 import { EmptyState } from "./EmptyState";
+import { collectMandatoryHolderIds } from "@/lib/tree";
 import { useExplorerStore } from "@/store/explorerStore";
 import type { FileNode } from "@/types";
 
@@ -11,10 +13,14 @@ interface FileListProps {
 }
 
 export function FileList({ items, paneId }: FileListProps) {
+  const nodes = useExplorerStore((state) => state.nodes);
   const selectedIds = useExplorerStore((state) => state.selectedIds);
   const selectAll = useExplorerStore((state) => state.selectAll);
   const dropTarget = useExplorerStore((state) => state.dropTarget);
   const reorderTarget = useExplorerStore((state) => state.reorderTarget);
+
+  // One O(n) pass per tree change instead of a subtree walk per rendered row.
+  const mandatoryHolders = useMemo(() => collectMandatoryHolderIds(nodes), [nodes]);
 
   const allSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
 
@@ -57,6 +63,7 @@ export function FileList({ items, paneId }: FileListProps) {
                   index={index}
                   items={items}
                   paneId={paneId}
+                  cannotDelete={mandatoryHolders.has(node.id)}
                   isDropTarget={dropTarget?.paneId === paneId && dropTarget.nodeId === node.id}
                   isReorderTarget={
                     reorderTarget?.paneId === paneId && reorderTarget.index === index
