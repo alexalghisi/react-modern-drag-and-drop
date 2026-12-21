@@ -59,6 +59,7 @@ function SidebarButton({
     <button
       type="button"
       onClick={onClick}
+      aria-current={active ? "location" : undefined}
       className={cn(
         "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] transition-colors",
         active
