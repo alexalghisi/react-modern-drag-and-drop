@@ -52,12 +52,7 @@ describe("getMoveDestinations", () => {
   });
 
   it("ignores ids that are not in the tree", () => {
-    expect(ids(getMoveDestinations(tree, ["missing"]))).toEqual([
-      "docs",
-      "work",
-      "deep",
-      "photos",
-    ]);
+    expect(ids(getMoveDestinations(tree, ["missing"]))).toEqual(["docs", "work", "deep", "photos"]);
   });
 
   it("terminates on a malformed parent cycle", () => {
