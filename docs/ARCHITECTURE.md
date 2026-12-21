@@ -60,7 +60,9 @@ These hold for every state the core can produce. They are enforced centrally
 and covered by the unit suite.
 
 1. **No cycles.** A folder can never become a descendant of itself. Enforced by
-   `wouldCreateCycle` / `isDescendantOf` and honored by `moveNodes`.
+   `wouldCreateCycle` / `isDescendantOf` and honored by `moveNodes`. The move
+   dialog never offers an illegal target: `getMoveDestinations` excludes the
+   moving folders' whole subtrees in a single O(n) collection.
 2. **Relative ordering with dense renumbering on write.** Order is always
    interpreted relatively (`compareNodes`), so gaps are harmless. Whenever a
    folder's contents are rewritten — a reorder, or the destination of a move —

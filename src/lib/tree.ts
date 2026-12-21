@@ -122,6 +122,16 @@ export function collectSubtreeIds(nodes: FileNode[], ids: string[]): Set<string>
   return result;
 }
 
+/**
+ * Folders a selection may be moved into: every folder except the moving ones
+ * and anything nested beneath them. One subtree collection replaces a parent
+ * walk per folder, keeping this O(n) for the move dialog.
+ */
+export function getMoveDestinations(nodes: FileNode[], ids: string[]): FileNode[] {
+  const excluded = collectSubtreeIds(nodes, ids);
+  return nodes.filter((node) => node.type === "folder" && !excluded.has(node.id));
+}
+
 /** Renumbers `order` densely from 0 following the given sequence. */
 function applyOrder(nodes: FileNode[], sequence: FileNode[], parentId: string | null): FileNode[] {
   const orderById = new Map(sequence.map((node, index) => [node.id, index]));
