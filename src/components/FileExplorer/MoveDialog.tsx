@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Folder, Home } from "lucide-react";
 import {
   Dialog,
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useExplorerStore } from "@/store/explorerStore";
-import { getAllFolders, isDescendantOf } from "@/lib/tree";
+import { getMoveDestinations } from "@/lib/tree";
 import type { FileNode } from "@/types";
 
 interface MoveDialogProps {
@@ -33,9 +34,8 @@ export function MoveDialog({ nodeIds, primary }: MoveDialogProps) {
 
   // A folder cannot be moved into itself or into anything nested inside it, so
   // those destinations are hidden rather than offered and then rejected.
-  const destinations = getAllFolders(nodes).filter(
-    (folder) => !nodeIds.some((id) => folder.id === id || isDescendantOf(nodes, folder.id, id)),
-  );
+  // Memoized so picking a destination (a store update) does not re-walk the tree.
+  const destinations = useMemo(() => getMoveDestinations(nodes, nodeIds), [nodes, nodeIds]);
 
   const label = nodeIds.length > 1 ? `${String(nodeIds.length)} items` : `"${primary.name}"`;
 
