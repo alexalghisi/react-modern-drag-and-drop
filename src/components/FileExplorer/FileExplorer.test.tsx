@@ -126,4 +126,23 @@ describe("FileExplorer", () => {
       "data-disabled",
     );
   });
+
+  it("marks the open folder as the current sidebar location", async () => {
+    const user = userEvent.setup();
+    render(<FileExplorer />);
+    const sidebar = within(screen.getByRole("navigation", { name: "Favorites" }));
+
+    expect(sidebar.getByRole("button", { name: "All Files" })).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
+
+    await user.click(sidebar.getByRole("button", { name: "Documents" }));
+
+    expect(sidebar.getByRole("button", { name: "Documents" })).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
+    expect(sidebar.getByRole("button", { name: "All Files" })).not.toHaveAttribute("aria-current");
+  });
 });
