@@ -106,7 +106,7 @@ prove them with tests.
 | Cycle protection         | Illegal destinations are rejected, and never offered in the move dialog          |
 | Dual panes               | Resizable, independently navigable, drag between them                            |
 | Keyboard support         | Space to lift, arrows to move, Space to drop, Escape to cancel, Delete to remove |
-| Screen reader support    | Live announcements for lift, hover, drop and cancel                              |
+| Screen reader support    | Live drag announcements; the open folder is marked current in sidebar and path   |
 | Create / rename / delete | Validated with React Hook Form and Zod                                           |
 
 ## What this demonstrates to a hiring manager
