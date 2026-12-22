@@ -18,6 +18,10 @@ export function getAllFolders(nodes: FileNode[]): FileNode[] {
   return nodes.filter((node) => node.type === "folder");
 }
 
+function indexById(nodes: FileNode[]): Map<string, FileNode> {
+  return new Map(nodes.map((node) => [node.id, node]));
+}
+
 export function findNode(nodes: FileNode[], id: string | null): FileNode | undefined {
   if (id === null) return undefined;
   return nodes.find((node) => node.id === id);
@@ -63,14 +67,26 @@ export function isDescendantOf(
 
 /**
  * A folder may not be dropped into itself or into any of its own descendants.
- * Returns true when the move must be rejected.
+ * Returns true when the move must be rejected. The target's ancestor chain is
+ * walked once, so the check is O(n + k) however many ids are dragged.
  */
 export function wouldCreateCycle(
   nodes: FileNode[],
   draggedIds: string[],
   targetFolderId: string | null,
 ): boolean {
-  return draggedIds.some((draggedId) => isDescendantOf(nodes, targetFolderId, draggedId));
+  if (targetFolderId === null || draggedIds.length === 0) return false;
+
+  const parentById = new Map(nodes.map((node) => [node.id, node.parentId]));
+  const chain = new Set<string>();
+  let current: string | null = targetFolderId;
+
+  while (current !== null && !chain.has(current)) {
+    chain.add(current);
+    current = parentById.get(current) ?? null;
+  }
+
+  return draggedIds.some((draggedId) => chain.has(draggedId));
 }
 
 /**
@@ -174,8 +190,9 @@ export function moveNodes(
 
   const moving = filterRedundantIds(nodes, ids);
   const movingSet = new Set(moving);
+  const nodeById = indexById(nodes);
   const movedNodes = moving
-    .map((id) => findNode(nodes, id))
+    .map((id) => nodeById.get(id))
     .filter((node): node is FileNode => node !== undefined);
 
   if (movedNodes.length === 0) return nodes;
@@ -268,11 +285,12 @@ export function partitionMovable(
   ids: string[],
   newParentId: string | null,
 ): { allowed: string[]; blocked: string[] } {
+  const nodeById = indexById(nodes);
   const allowed: string[] = [];
   const blocked: string[] = [];
 
   for (const id of filterRedundantIds(nodes, ids)) {
-    const current = findNode(nodes, id);
+    const current = nodeById.get(id);
     if (isMandatoryFile(current) && current.parentId !== newParentId) blocked.push(id);
     else allowed.push(id);
   }
