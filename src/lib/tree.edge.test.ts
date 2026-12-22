@@ -116,3 +116,30 @@ describe("cycle-safe against malformed data", () => {
     expect(collectSubtreeIds(cyclic, ["x"])).toEqual(new Set(["x", "y"]));
   });
 });
+
+describe("getBreadcrumbs on very deep trees", () => {
+  const DEPTH = 20_000;
+  const chain: FileNode[] = [];
+  for (let i = 0; i < DEPTH; i++) {
+    chain.push(
+      node({ id: `d${String(i)}`, type: "folder", parentId: i === 0 ? null : `d${String(i - 1)}` }),
+    );
+  }
+
+  it("returns the full root-first path and stays linear", () => {
+    const start = performance.now();
+    const crumbs = getBreadcrumbs(chain, `d${String(DEPTH - 1)}`);
+    const elapsed = performance.now() - start;
+
+    expect(crumbs).toHaveLength(DEPTH);
+    expect(crumbs[0]?.id).toBe("d0");
+    expect(crumbs.at(-1)?.id).toBe(`d${String(DEPTH - 1)}`);
+    expect(elapsed).toBeLessThan(1000);
+  });
+
+  it("stops at a dangling parent pointer", () => {
+    const orphaned = [node({ id: "o", type: "folder", parentId: "gone" })];
+    expect(getBreadcrumbs(orphaned, "o").map((c) => c.id)).toEqual(["o"]);
+    expect(getBreadcrumbs(orphaned, "gone")).toEqual([]);
+  });
+});
