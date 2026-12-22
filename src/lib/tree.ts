@@ -18,29 +18,39 @@ export function getAllFolders(nodes: FileNode[]): FileNode[] {
   return nodes.filter((node) => node.type === "folder");
 }
 
+function indexById(nodes: FileNode[]): Map<string, FileNode> {
+  return new Map(nodes.map((node) => [node.id, node]));
+}
+
 export function findNode(nodes: FileNode[], id: string | null): FileNode | undefined {
   if (id === null) return undefined;
   return nodes.find((node) => node.id === id);
 }
 
 /**
- * Walks from `folderId` up to the root. Guards against malformed data
- * containing a parent cycle, which would otherwise hang the render.
+ * Walks from `folderId` up to the root, returning the path root-first.
+ * Indexes nodes once and reverses at the end, so the cost is O(n + depth)
+ * rather than a linear lookup and an array shift per level. Guards against
+ * malformed data containing a parent cycle, which would otherwise hang the
+ * render.
  */
 export function getBreadcrumbs(nodes: FileNode[], folderId: string | null): FileNode[] {
+  if (folderId === null) return [];
+
+  const nodeById = indexById(nodes);
   const crumbs: FileNode[] = [];
   const seen = new Set<string>();
-  let current = folderId;
+  let current: string | null = folderId;
 
   while (current !== null && !seen.has(current)) {
     seen.add(current);
-    const folder = findNode(nodes, current);
+    const folder = nodeById.get(current);
     if (!folder) break;
-    crumbs.unshift(folder);
+    crumbs.push(folder);
     current = folder.parentId;
   }
 
-  return crumbs;
+  return crumbs.reverse();
 }
 
 /** True when `descendantId` sits anywhere beneath `ancestorId`. */
