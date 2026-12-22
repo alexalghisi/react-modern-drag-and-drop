@@ -60,7 +60,9 @@ These hold for every state the core can produce. They are enforced centrally
 and covered by the unit suite.
 
 1. **No cycles.** A folder can never become a descendant of itself. Enforced by
-   `wouldCreateCycle` / `isDescendantOf` and honored by `moveNodes`. The move
+   `wouldCreateCycle` / `isDescendantOf` and honored by `moveNodes`.
+   `wouldCreateCycle` walks the target's ancestor chain once, so drag-over
+   checks stay O(n + k) for a selection of k items. The move
    dialog never offers an illegal target: `getMoveDestinations` excludes the
    moving folders' whole subtrees in a single O(n) collection.
 2. **Relative ordering with dense renumbering on write.** Order is always
@@ -80,8 +82,9 @@ and covered by the unit suite.
    its ancestors, so the UI computes it once per tree change rather than once
    per row.
 5. **Traversal is cycle-safe.** Even against malformed data, upward walks
-   (`getBreadcrumbs`, `isDescendantOf`, `filterRedundantIds`) are guarded by a
-   visited set so a corrupt parent pointer can never hang the render.
+   (`getBreadcrumbs`, `isDescendantOf`, `wouldCreateCycle`,
+   `filterRedundantIds`) are guarded by a visited set so a corrupt parent
+   pointer can never hang the render.
 
 ## Why this shape
 
