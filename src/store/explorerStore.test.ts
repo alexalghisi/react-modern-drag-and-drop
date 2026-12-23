@@ -171,6 +171,43 @@ describe("deleteNodes", () => {
     expect(store().nodes.find((item) => item.id === "7")).toBeDefined();
     expect(store().nodes.find((item) => item.id === "13")).toBeUndefined();
   });
+
+  it("returns panes inside a deleted folder to the nearest remaining one", () => {
+    const make = (id: string, parentId: string | null): FileNode => ({
+      id,
+      name: id,
+      type: "folder",
+      parentId,
+      order: 0,
+      updatedAt: "2026-01-01",
+    });
+    useExplorerStore.setState({
+      nodes: [make("a", null), make("b", "a"), make("c", "b")],
+      panes: [
+        { id: "p0", folderId: "a" },
+        { id: "p1", folderId: "c" },
+      ],
+    });
+
+    store().deleteNodes(["b"]);
+
+    expect(store().panes).toEqual([
+      { id: "p0", folderId: "a" },
+      { id: "p1", folderId: "a" },
+    ]);
+  });
+
+  it("leaves the panes untouched when no open folder was deleted", () => {
+    const before = store().panes;
+    store().deleteNodes(["2"]);
+    expect(store().panes).toBe(before);
+  });
+
+  it("deselects items nested inside a deleted folder", () => {
+    useExplorerStore.setState({ selectedIds: new Set(["5", "13"]) });
+    store().deleteNodes(["2"]);
+    expect([...store().selectedIds]).toEqual(["13"]);
+  });
 });
 
 describe("moveToFolder", () => {
