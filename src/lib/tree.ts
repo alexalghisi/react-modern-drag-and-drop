@@ -217,6 +217,23 @@ export function removeNodes(nodes: FileNode[], ids: string[]): FileNode[] {
   return nodes.filter((node) => !doomed.has(node.id));
 }
 
+/**
+ * Where a pane showing `folderId` should land once `before` became `after`:
+ * the folder itself if it survived, else its closest surviving ancestor, else
+ * the root (`null`).
+ */
+export function nearestSurvivingFolderId(
+  before: FileNode[],
+  after: FileNode[],
+  folderId: string | null,
+): string | null {
+  if (folderId === null) return null;
+
+  const surviving = new Set(after.map((node) => node.id));
+  const path = getBreadcrumbs(before, folderId);
+  return path.findLast((folder) => surviving.has(folder.id))?.id ?? null;
+}
+
 export function renameNode(nodes: FileNode[], id: string, name: string): FileNode[] {
   return nodes.map((node) => (node.id === id ? { ...node, name } : node));
 }

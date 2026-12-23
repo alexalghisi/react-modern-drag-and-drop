@@ -37,6 +37,8 @@ Key operations:
   its own subtree and a moved folder never double-applies its children.
 - `reorderWithinFolder` — in-place sibling reordering with clamped indices.
 - `removeNodes` — deletes a selection together with its full subtree.
+- `nearestSurvivingFolderId` — where a pane open inside a deleted subtree goes:
+  its closest remaining ancestor, or the root.
 - `renameNode` / `setNodeMandatory` — targeted single-node updates.
 
 ### 2. Store (`src/store/explorerStore.ts`)
