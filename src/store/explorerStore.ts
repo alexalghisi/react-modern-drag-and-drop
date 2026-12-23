@@ -5,6 +5,7 @@ import {
   findNode,
   getChildren,
   moveNodes,
+  nearestSurvivingFolderId,
   nextOrder,
   partitionDeletable,
   partitionMovable,
@@ -176,7 +177,7 @@ export const useExplorerStore = create<ExplorerState>((set, get) => ({
 
   deleteNodes: (ids) => {
     if (ids.length === 0) return;
-    const { nodes, selectedIds } = get();
+    const { nodes, panes, selectedIds } = get();
     const { allowed, blocked } = partitionDeletable(nodes, ids);
 
     if (blocked.length > 0) {
@@ -192,10 +193,21 @@ export const useExplorerStore = create<ExplorerState>((set, get) => ({
 
     if (allowed.length === 0) return;
 
-    const next = new Set(selectedIds);
-    for (const id of allowed) next.delete(id);
+    const updated = removeNodes(nodes, allowed);
+    const remainingIds = new Set(updated.map((node) => node.id));
 
-    set({ nodes: removeNodes(nodes, allowed), selectedIds: next });
+    // Another pane may be open inside the deleted subtree. Left there it would
+    // show an empty folder, and anything created in it would be unreachable.
+    const nextPanes = panes.map((pane) => {
+      const folderId = nearestSurvivingFolderId(nodes, updated, pane.folderId);
+      return folderId === pane.folderId ? pane : { ...pane, folderId };
+    });
+
+    set({
+      nodes: updated,
+      panes: nextPanes.some((pane, index) => pane !== panes[index]) ? nextPanes : panes,
+      selectedIds: new Set([...selectedIds].filter((id) => remainingIds.has(id))),
+    });
     toast.success(allowed.length > 1 ? `${allowed.length} items deleted` : "Item deleted");
   },
 
