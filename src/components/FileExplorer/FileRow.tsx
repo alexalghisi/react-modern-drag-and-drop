@@ -51,7 +51,12 @@ export function FileRow({
   isDropTarget = false,
   isReorderTarget = false,
 }: FileRowProps) {
-  const selectedIds = useExplorerStore((state) => state.selectedIds);
+  // Primitive selectors: a row re-renders when its own selection state changes,
+  // not whenever any other row is selected.
+  const isSelected = useExplorerStore((state) => state.selectedIds.has(node.id));
+  const multiCount = useExplorerStore(({ selectedIds }) =>
+    selectedIds.size > 1 && selectedIds.has(node.id) ? selectedIds.size : 0,
+  );
   const selectRow = useExplorerStore((state) => state.selectRow);
   const openFolder = useExplorerStore((state) => state.openFolder);
   const openDialog = useExplorerStore((state) => state.openDialog);
@@ -60,9 +65,7 @@ export function FileRow({
   const effectiveIds = useExplorerStore((state) => state.effectiveIds);
   const setMandatory = useExplorerStore((state) => state.setMandatory);
 
-  const isSelected = selectedIds.has(node.id);
   const isRequired = isMandatoryFile(node);
-  const multiCount = isSelected && selectedIds.size > 1 ? selectedIds.size : 0;
   const suffix = multiCount > 0 ? ` (${String(multiCount)})` : "";
 
   const canMoveUp = index > 0;

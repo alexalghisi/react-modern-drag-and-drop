@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import { memo, useMemo, type MouseEvent } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { PaneHeader } from "./PaneHeader";
 import { FileList } from "./FileList";
@@ -13,12 +13,12 @@ interface ExplorerPaneProps {
   canClose: boolean;
 }
 
-export function ExplorerPane({ pane, canClose }: ExplorerPaneProps) {
+export const ExplorerPane = memo(function ExplorerPane({ pane, canClose }: ExplorerPaneProps) {
   const nodes = useExplorerStore((state) => state.nodes);
   const dropTarget = useExplorerStore((state) => state.dropTarget);
   const clearSelection = useExplorerStore((state) => state.clearSelection);
 
-  const items = getChildren(nodes, pane.folderId);
+  const items = useMemo(() => getChildren(nodes, pane.folderId), [nodes, pane.folderId]);
 
   const data: DropData = { kind: "pane", folderId: pane.folderId, paneId: pane.id };
   const { setNodeRef, isOver } = useDroppable({
@@ -56,4 +56,4 @@ export function ExplorerPane({ pane, canClose }: ExplorerPaneProps) {
       </div>
     </div>
   );
-}
+});
