@@ -56,6 +56,11 @@ Components read derived, already-sorted data and dispatch intents. They are
 deliberately dumb about the rules: a drag handler asks the core whether a move
 is legal rather than re-deriving that itself.
 
+Rows subscribe to their own selection state through primitive selectors, and
+panes and rows are memoized, so selecting one row does not re-render the rest of
+the list. This relies on the options passed to `DndContext` keeping a stable
+identity: a fresh object there refreshes dnd-kit's context for every row.
+
 ## Invariants
 
 These hold for every state the core can produce. They are enforced centrally

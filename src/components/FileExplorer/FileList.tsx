@@ -14,7 +14,9 @@ interface FileListProps {
 
 export function FileList({ items, paneId }: FileListProps) {
   const nodes = useExplorerStore((state) => state.nodes);
-  const selectedIds = useExplorerStore((state) => state.selectedIds);
+  const allSelected = useExplorerStore(
+    ({ selectedIds }) => items.length > 0 && items.every((item) => selectedIds.has(item.id)),
+  );
   const selectAll = useExplorerStore((state) => state.selectAll);
   const dropTarget = useExplorerStore((state) => state.dropTarget);
   const reorderTarget = useExplorerStore((state) => state.reorderTarget);
@@ -22,7 +24,8 @@ export function FileList({ items, paneId }: FileListProps) {
   // One O(n) pass per tree change instead of a subtree walk per rendered row.
   const mandatoryHolders = useMemo(() => collectMandatoryHolderIds(nodes), [nodes]);
 
-  const allSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
+  // A new array here would make SortableContext notify every row.
+  const itemIds = useMemo(() => items.map((item) => item.id), [items]);
 
   return (
     <>
@@ -51,10 +54,7 @@ export function FileList({ items, paneId }: FileListProps) {
       {items.length === 0 ? (
         <EmptyState />
       ) : (
-        <SortableContext
-          items={items.map((item) => item.id)}
-          strategy={verticalListSortingStrategy}
-        >
+        <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <ul className="mt-1 flex flex-col">
             {items.map((node, index) => (
               <li key={node.id}>

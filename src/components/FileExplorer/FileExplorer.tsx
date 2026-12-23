@@ -14,6 +14,9 @@ import {
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
+  type KeyboardSensorOptions,
+  type MeasuringConfiguration,
+  type PointerSensorOptions,
   type ScreenReaderInstructions,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
@@ -29,6 +32,20 @@ import { useExplorerStore } from "@/store/explorerStore";
 const screenReaderInstructions: ScreenReaderInstructions = {
   draggable:
     "To pick up an item, press space or enter. Use the arrow keys to move it, space or enter to drop it, and escape to cancel.",
+};
+
+// Kept at module scope on purpose: dnd-kit memoizes sensors and measuring by
+// identity, so inline objects would refresh its context, and with it every
+// row, each time this component renders.
+//
+// The 8px threshold keeps plain clicks (select, open menus) working while the
+// whole row still acts as a drag handle.
+const pointerSensorOptions: PointerSensorOptions = { activationConstraint: { distance: 8 } };
+const keyboardSensorOptions: KeyboardSensorOptions = {
+  coordinateGetter: sortableKeyboardCoordinates,
+};
+const measuring: MeasuringConfiguration = {
+  droppable: { strategy: MeasuringStrategy.Always },
 };
 
 export function FileExplorer() {
@@ -47,10 +64,8 @@ export function FileExplorer() {
   const dialog = useExplorerStore((state) => state.dialog);
 
   const sensors = useSensors(
-    // The 8px threshold keeps plain clicks (select, open menus) working while
-    // the whole row still acts as a drag handle.
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(PointerSensor, pointerSensorOptions),
+    useSensor(KeyboardSensor, keyboardSensorOptions),
   );
 
   const draggedNode = draggedId === null ? undefined : findNode(nodes, draggedId);
@@ -197,7 +212,7 @@ export function FileExplorer() {
           sensors={sensors}
           collisionDetection={closestCenter}
           accessibility={{ announcements, screenReaderInstructions }}
-          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+          measuring={measuring}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
